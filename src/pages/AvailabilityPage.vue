@@ -26,10 +26,9 @@
 
 <script setup>
 import { ref } from 'vue';
-import { fetchSchedule } from '../jadwal-sheet.js';
+import { fetchSchedule, unitName, units, unitStatus } from '../jadwal-sheet.js';
+import { formatTime } from '../rental-format.js';
 
-const units = ['1', '2'];
-const unitName = (id) => 'ZX 250 — Unit ' + id;
 const whatsappUrl = 'https://wa.me/6283153211118';
 const initialUnit = new URLSearchParams(window.location.search).get('unit');
 const unit = ref(units.includes(initialUnit) ? initialUnit : '');
@@ -39,10 +38,6 @@ const endField = ref(null);
 const message = ref('Jadwal perlu dikonfirmasi lewat WhatsApp jika belum tercantum.');
 const results = ref([]);
 const whatsapp = ref(whatsappUrl);
-const dateFormat = new Intl.DateTimeFormat('id-ID', {
-  dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Jakarta',
-});
-const formatTime = (value) => dateFormat.format(new Date(value + '+07:00')) + ' WIB';
 let latestCheck = 0;
 
 function clearResult() {
@@ -80,14 +75,6 @@ async function checkSchedule() {
   if (check !== latestCheck) return;
 
   message.value = range;
-  results.value = selected.map((id) => {
-    const conflicts = schedule?.filter((booking) =>
-      booking.unit === id && booking.start < to && booking.end > from);
-    let status = schedule ? 'Tersedia' : 'Perlu konfirmasi';
-    if (conflicts?.length) {
-      status = conflicts.some((booking) => booking.status === 'servis') ? 'Tidak tersedia' : 'Terjadwal sewa';
-    }
-    return { unit: id, status };
-  });
+  results.value = selected.map((id) => ({ unit: id, status: unitStatus(schedule, id, from, to) }));
 }
 </script>

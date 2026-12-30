@@ -1,4 +1,8 @@
-const sheetUrl = 'https://docs.google.com/spreadsheets/d/1zz0U0XaF810slb8GIKl_h9VgbXWLWiTk-KRU31urSEY/gviz/tq?tqx=out:csv&gid=0&range=A:G';
+const sheetBase = 'https://docs.google.com/spreadsheets/d/1zz0U0XaF810slb8GIKl_h9VgbXWLWiTk-KRU31urSEY';
+const sheetUrl = sheetBase + '/gviz/tq?tqx=out:csv&gid=0&range=A:G';
+export const sheetEditUrl = sheetBase + '/edit#gid=0';
+export const units = ['1', '2'];
+export const unitName = (id) => 'ZX 250 — Unit ' + id;
 const columns = ['booking_id', 'unit_id', 'tanggal_mulai', 'jam_mulai', 'tanggal_selesai', 'jam_selesai', 'status'];
 const bookingStatuses = ['dikonfirmasi', 'servis', 'batal'];
 
@@ -43,15 +47,30 @@ export function parseSchedule(csv) {
     const status = rawStatus.toLowerCase();
     const start = parseTime(startDate, startTime);
     const end = parseTime(endDate, endTime);
-    if (!id || ids.has(id) || !['1', '2'].includes(unit) || !start || !end ||
+    if (!id || ids.has(id) || !units.includes(unit) || !start || !end ||
         end <= start || !bookingStatuses.includes(status)) {
       throw new Error('Ada baris jadwal yang belum valid.');
     }
     ids.add(id);
-    if (status !== 'batal') bookings.push({ unit, start, end, status });
+    if (status !== 'batal') bookings.push({ id, unit, start, end, status });
   }
   return ids.size ? bookings : null;
 }
+
+// Same format as the stored bookings: YYYY-MM-DDTHH:mm in WIB.
+export const nowWib = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 16);
+
+export function unitStatus(schedule, unit, from, to) {
+  if (!schedule) return 'Perlu konfirmasi';
+  const conflicts = schedule.filter((booking) =>
+    booking.unit === unit && booking.start < to && booking.end > from);
+  if (!conflicts.length) return 'Tersedia';
+  return conflicts.some((booking) => booking.status === 'servis') ? 'Tidak tersedia' : 'Terjadwal sewa';
+}
+
+// Tab-separated so that pasting into Google Sheets fills columns A to G.
+export const scheduleRow = ({ unit, startDate, startTime, endDate, endTime }) =>
+  ['BK-' + Date.now(), unit, startDate, startTime, endDate, endTime, 'dikonfirmasi'].join('\t');
 
 export async function fetchSchedule() {
   const response = await fetch(sheetUrl, { cache: 'no-store', signal: AbortSignal.timeout(8000) });

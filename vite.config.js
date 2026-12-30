@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [vue()],
   build: {
     rollupOptions: {
-      input: ['index.html', 'contact.html', 'motor.html', 'ketersediaan.html']
+      input: ['index.html', 'contact.html', 'motor.html', 'ketersediaan.html', 'admin.html']
         .map((page) => fileURLToPath(new URL(page, import.meta.url))),
     },
   },
